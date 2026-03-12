@@ -1,0 +1,68 @@
+# Generate implementation plan
+
+## Setup
+1. Read `../../.commands/config.yaml`.
+2. The user MUST specify the **implementation_id** (`{IMPL_ID}`). If missing, **stop and ask**.
+3. Path shorthands (all from `config.yaml → implementations.{IMPL_ID}`):
+   - `IMPL_STATE` = `.state.root`
+   - `APP_ROOT` = `.application_root`
+   - `MANIFEST` = `.manifest_path`
+4. Pre-read (BEFORE inspecting source):
+   - `../../.commands/codebase-context.yaml` → `implementations.{IMPL_ID}`
+   - `../../.commands/ai-tooling-hints.yaml`
+
+## Inputs (read-only, do not regenerate)
+- **Structured diff:** `IMPL_STATE/01-delta-current/structured-diff.yaml`
+- **Decisions:** `requirements.current_req_path_by_type/decisions.yaml`
+- **Technology selection:** from structured diff `technology_selection`
+- **Manifest:** `MANIFEST`
+- **Timezone:** `variables.timezone`
+
+## Role
+Generate an actionable plan from the structured diff. Every change must specify exactly what will be done and which files are in scope.
+
+## NFR-COD-* handling
+1. Read all NFRs from `requirements.current_req_path_by_type/non_functional_requirements.yaml`.
+2. Check the diff for NFR-COD items in `created`/`updated`/`removed`.
+3. Include every NFR whose version ≤ manifest's `requirements_version_target`.
+
+Rules:
+- **New NFR-COD in diff (`created`):** plan a change entry; apply to all code written/modified; manifest after implementation.
+- **No new NFR-COD in diff:** existing NFRs already manifested — apply only to new/changed code.
+- **NFRs are mandatory.** Violating code is not acceptable.
+- Add `standing_nfr_constraints` in `plan_metadata` listing all applicable NFR IDs + summaries.
+- Each change's `implementation_steps` must note which NFRs apply.
+
+## Preserve existing behavior (CRITICAL)
+Only plan changes the diff requires. Do NOT alter existing methods, classes, or logic unless the diff + code necessarily imply that change.
+
+## Outputs
+Write to the **implementation subfolder**:
+- `IMPL_STATE/03-ai-plan-current/plan.yaml`
+- `IMPL_STATE/03-ai-plan-current/plan.md`
+- `IMPL_STATE/04-ai-plan-execution/paths.yaml`
+
+## Per-change fields (every change from the diff)
+
+| Field | Description |
+|-------|-------------|
+| change_id | requirement_id from diff |
+| requirement_delta | created / modified / removed |
+| business_intent | short theme |
+| what_will_be_changed | detailed description |
+| acceptance_criteria | nested ACs/ATs from the requirement |
+| scope_for_this_change | files/folders for this change only |
+| impacted_files | concrete paths from code analysis |
+| impacted_symbols | classes, functions, components, routes, schemas |
+| type_of_change | add / modify / remove / refactor |
+| implementation_steps | concrete steps; note which NFRs apply |
+| expected_behavior_after_change | acceptance outcome |
+| dependencies_and_side_effects | impact on other features |
+| risk_level | low / medium / high |
+| validation | tests, linters, manual_checks |
+| open_questions_or_assumptions | list or "None" |
+
+## Manifest rule
+Do NOT add requirement_ids to the manifest during planning. Code must exist first.
+
+After generating the plan, run /summarize.

@@ -1,0 +1,25 @@
+# Extract library interfaces
+
+## Setup
+1. Read `../../.commands/config.yaml`.
+2. The user MUST specify the **implementation_id** (`{IMPL_ID}`). If missing, **stop and ask**.
+3. Path shorthands:
+   - `IMPL_STATE` = `implementations.{IMPL_ID}.state.root`
+   - `APP_ROOT` = `implementations.{IMPL_ID}.application_root`
+   - `TOOLING` = `paths.ai_tooling_root`
+
+## Run
+Extract public types and method signatures from libraries in `APP_ROOT`.
+
+Use the shared extractor script:
+```
+python3 TOOLING/interface-extractors/extract-nodejs-library-interfaces.py \
+  --project-root APP_ROOT \
+  --output IMPL_STATE/06-extract-library-interfaces/ref-library-methods.yaml
+```
+
+## Rules
+- Include all public types: exported, re-exported, aliased, declared
+- Resolve nested/inherited/aliased type names
+- Include type aliases even without methods
+- Omit empty collections from output

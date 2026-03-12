@@ -1,0 +1,30 @@
+version: 1
+workflow:
+  planning:
+    required: true
+    sources:
+      - 01-requirements/01-pending-promotion/_control.yaml
+      - 02-implementation/01-implementations/<implementation_id>/01-delta-current/structured-diff.yaml
+      - 02-implementation/01-implementations/<implementation_id>/01-delta-current/01-delta-current.yaml
+    storage:
+      root: 02-implementation/01-implementations
+      per_implementation_plan_file: <implementation_id>/03-ai-plan-current/current-plan.md
+  memory:
+    required: true
+    file: 02-implementation/01-implementations/<implementation_id>/05-ai-plan/memory.md
+    index_file: .commands/config.yaml
+    lock_dir: 02-implementation/.locks
+    update_on:
+      - significant_decision
+      - requirement_interpretation
+      - unresolved_assumption
+  change_history:
+    required: true
+    tooling_folder: update-history
+    implementation_folder: 02-implementation/01-implementations/<implementation_id>/08-update-history
+    routing: >
+      Implementation-specific changes (code, manifest, plan execution, requirement
+      additions for a specific implementation_id) go to implementation_folder.
+      Tooling, process, prompt, schema, and pipeline changes go to tooling_folder.
+    file_prefix_format: YYYY-MM-dd-
+    sequence_digits: 8

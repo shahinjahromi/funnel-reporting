@@ -1,0 +1,12 @@
+---
+description: Enforce requirements-local planning and memory for specs workflows
+alwaysApply: true
+---
+
+# Requirements-local planning and memory
+
+- Before generating implementation tasks, read `01-requirements/01-pending-promotion/_control.yaml` and `02-implementation/01-implementations/<implementation_id>/01-delta-current/structured-diff.yaml`.
+- For each implementation target, keep plan and memory in `02-implementation/01-implementations/<implementation_id>/`.
+- Use `03-ai-plan-current/current-plan.md` for current plan and `04-plan/memory.md` for durable implementation notes.
+- All identity and paths are in `.commands/config.yaml` (single source of truth).
+- Use `scripts/ensure-specs-agent-config.sh` to check and auto-add missing configuration artifacts.

@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Requirement Change Schema",
+  "description": "Schema for updating or deleting existing requirements.",
+  "type": "object",
+  "required": ["schema_version", "type", "items"],
+  "properties": {
+    "schema_version": { "type": "integer" },
+    "type": { "const": "requirement_change" },
+    "generated_at": { "type": "string", "format": "date" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "original"],
+        "properties": {
+          "action": { "type": "string", "enum": ["update", "delete"] },
+          "original": {
+            "type": "object",
+            "required": ["id", "type"],
+            "properties": {
+              "id": { "type": "string" },
+              "type": { "type": "string", "enum": ["functional_requirements", "non_functional_requirements", "data_and_api_contracts", "data_contracts", "technology_selection", "acceptance_criteria", "acceptance_tests"] },
+              "text": { "type": "string" },
+              "section": { "type": "string" },
+              "version": { "type": "string" }
+            }
+          },
+          "new": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "replaces_id": { "type": "string" },
+              "text": { "type": "string" },
+              "section": { "type": "string" },
+              "acceptance_criteria": { "type": "array", "items": { "$ref": "_ac_definition.json" } }
+            }
+          },
+          "reason": { "type": "string" }
+        },
+        "if": { "properties": { "action": { "const": "update" } } },
+        "then": { "required": ["action", "original", "new"] }
+      }
+    }
+  }
+}

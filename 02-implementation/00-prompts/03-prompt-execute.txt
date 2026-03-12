@@ -1,0 +1,45 @@
+# Execute implementation plan
+
+## Setup
+1. Read `../../.commands/config.yaml`.
+2. The user MUST specify the **implementation_id** (`{IMPL_ID}`). If missing, **stop and ask**.
+3. Path shorthands (all from `config.yaml → implementations.{IMPL_ID}`):
+   - `IMPL_STATE` = `.state.root`
+   - `APP_ROOT` = `.application_root`
+   - `MANIFEST` = `.manifest_path`
+4. Pre-read (BEFORE inspecting source):
+   - `../../.commands/codebase-context.yaml` → `implementations.{IMPL_ID}`
+   - `../../.commands/ai-tooling-hints.yaml`
+
+## Inputs (read-only)
+- **Plan:** `IMPL_STATE/03-ai-plan-current/plan.yaml`
+- **Structured diff:** `IMPL_STATE/01-delta-current/structured-diff.yaml`
+- **paths.yaml:** `IMPL_STATE/04-ai-plan-execution/paths.yaml`
+- **Decisions:** `requirements.current_req_path_by_type/decisions.yaml`
+- **Timezone:** `variables.timezone`
+
+## Role
+Implement the changes in the plan. Only modify files/folders within the plan's scope.
+
+## Execution order
+1. Init `results.yaml` with `start_datetime`, `total_diffs`, `implemented_diffs: 0`.
+2. Read `paths.yaml` — source of truth for roots.
+3. Read plan.yaml — note steps per change.
+4. For each requirement in the plan:
+   a. Implement code within scope.
+   b. Update MANIFEST: append requirement_baseline entry.
+   c. Re-run diff verification.
+   d. Increment implemented_diffs.
+   e. Continue to next requirement.
+5. Continue until `remaining_diffs: 0` or blockers recorded.
+
+## Critical rules
+1. Code first, then manifest. Never add a requirement_id before its code exists.
+2. One at a time. Add each requirement_id to manifest only after that requirement's code is implemented.
+3. No bulk manifest updates. No speculative entries.
+4. Execution incomplete while diff has remaining items.
+
+## After implementation
+- Finalize `results.yaml`.
+- Confirm touched runtimes start/compile cleanly.
+- Archive plan to history.

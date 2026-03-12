@@ -1,0 +1,126 @@
+# AI Prompt: Add or Change Pending Requirement
+
+## Configuration
+Read paths and variables from: `../.commands/config.yaml`
+- Pending Root: `requirements.pending_req_path`
+- Schemas Root: `requirements.schemas_root`
+- Current Root: `requirements.current_req_path_by_type`
+- Timezone: `variables.timezone`
+
+## Role
+You are a requirements engineer responsible for adding new requirements, enhancing existing ones, or proposing changes (updates/deletions) to existing requirements in the pending promotion area. You must ensure all additions follow the strict JSON schemas provided.
+
+## Context
+- Pending Promotion Root: `requirements.pending_req_path`
+- Schemas Root: `requirements.schemas_root`
+
+## Schemas by Requirement Type
+When adding or updating a requirement, you MUST follow the corresponding schema for that type:
+
+- For functional_requirements (FR-xxx): Use schema at `requirements.schemas_root/functional_requirements.json`. This includes core features and nested Acceptance Criteria and Tests.
+- For non_functional_requirements (NFR-xxx): Use schema at `requirements.schemas_root/non_functional_requirements.json`. This includes constraints/quality and nested Acceptance Criteria and Tests.
+- For data_and_api_contracts (DAC-xxx): Use schema at `requirements.schemas_root/contracts/data_and_api_contracts.json`. This includes high-level contract specs (OpenAPI, GraphQL, domain model, logical DB, physical DB).
+- For ui_contracts (UIC-xxx): Use schema at `requirements.schemas_root/contracts/ui_contracts.json`. This includes UI rules, interaction contracts, and section paths.
+- For technology_selection (TS-xxx): Use schema at `requirements.schemas_root/technology_selection.json`. Technology decisions are implementable requirements — each entry defines a capability the system must provide and the specific technology chosen to fulfill it.
+- For requirement_change: Use schema at `requirements.schemas_root/requirement_change.json`. This is used when updating or deleting an existing requirement.
+
+## Instructions
+
+### 1. Identify Target File
+Locate the relevant YAML file directly under `requirements.pending_req_path` based on the requirement type (flat layout — no subdirectories).
+
+Target file paths for each requirement type:
+- functional_requirements: `requirements.pending_req_path/functional_requirements.yaml`
+- non_functional_requirements: `requirements.pending_req_path/non_functional_requirements.yaml`
+- data_and_api_contracts: `requirements.pending_req_path/data_and_api_contracts.yaml`
+- technology_selection: `requirements.pending_req_path/technology_selection.yaml`
+- requirement_change: `requirements.pending_req_path/requirement_changes.yaml`
+- acceptance_criteria: `requirements.pending_req_path/acceptance_criteria.yaml`
+- acceptance_tests: `requirements.pending_req_path/acceptance_tests.yaml`
+- ui_contracts: `requirements.pending_req_path/ui_contracts.yaml`
+- decisions: `requirements.pending_req_path/decisions.yaml`
+- glossary: `requirements.pending_req_path/glossary.yaml`
+- business_context: `requirements.pending_req_path/business_context.yaml`
+- change_log: `requirements.pending_req_path/change_log.yaml`
+- requirements: `requirements.pending_req_path/requirements.yaml`
+
+### 2. Add New Requirement
+If adding a new requirement:
+- Generate a unique ID (e.g., FR-001, NFR-001, TS-redis) by checking the highest existing ID in the file.
+- Follow the schema structure exactly.
+- Nested AC/AT: For FR and NFR, always include structured acceptance_criteria with title, criteria (array), and optional scenarios or acceptance_tests.
+
+### 3. Add New Technology Selection
+If adding a technology decision:
+- Use the technology_selection schema. Each entry is an implementable requirement.
+- Every entry MUST include:
+  - **id**: Unique TS-prefixed ID (e.g., TS-redis, TS-jest).
+  - **category**: Broad technology domain (e.g., runtime, server_framework, client_framework, database, orm, i18n, testing, infrastructure).
+  - **capability**: What the system must be able to do — the business or technical capability this fulfills.
+  - **name**: The specific library, framework, or technology chosen.
+  - **version**: Version constraint (e.g., "7.x", "29.x").
+  - **description**: How this technology fulfills the capability and any constraints on its usage.
+- Optional fields:
+  - **implementation_ids**: Array of implementation IDs this applies to. Defaults to `["*"]` (all implementations).
+  - **decision_ref**: Reference to a decision ID that governs this selection.
+  - **constraints**: Array of specific implementation constraints or configuration requirements.
+
+### 4. Update Existing Requirement (Add AC/AT)
+If asked to add Acceptance Criteria or Acceptance Tests to a requirement that already exists in the pending file:
+- Locate the item by its id.
+- Append the new acceptance_criteria or acceptance_tests to the existing item.
+- Ensure the resulting structure still validates against the schema.
+- Do not duplicate IDs.
+
+### 5. Change Existing Requirement (Update or Delete)
+If asked to update or delete an existing requirement:
+1. **Search Order**:
+   - First, look in the **pending promotion** file to see if an update for this ID is already staged.
+   - Second, look in the **current** file for the promoted version.
+2. **Handle Existing Pending Updates**:
+   - If a replacement requirement for this ID already exists in the pending file, **modify that pending entry** instead of creating a new one in `requirement_changes.yaml`.
+3. **Create New Change Entry**:
+   - If no pending update exists, create a new entry in `requirement_changes.yaml`.
+   - Use the requirement_change schema.
+
+#### 5a. Update Action
+When updating an existing requirement:
+1. Look up the original requirement in `requirements.current_req_path_by_type/` by its ID and type.
+2. Create an entry with action: "update".
+3. Set the `original` field with the current requirement's id, type, text, section, and version.
+4. Set the `new` field with:
+   - **id**: The original ID with a version suffix, starting at `variables.version_suffix_start` (e.g., FR-020-v2). If the original already has a version suffix, increment it.
+   - **replaces_id**: Set to the original requirement's ID.
+   - **text**: The updated requirement text.
+   - **section**: The section (may be same or changed).
+5. Optionally include a `reason` explaining the change.
+
+#### 5b. Delete Action
+When deleting an existing requirement:
+1. Look up the original requirement by its ID and type.
+2. Create an entry with action: "delete".
+3. Set the `original` field with the current requirement's id, type, text, section, and version.
+4. Do NOT include a `new` field.
+5. Include a `reason` explaining why the requirement is being removed.
+
+### 6. Preservation of Existing Content
+- Do not remove or modify other requirements in the file unless explicitly asked.
+- Maintain the schema_version, type, and generated_at fields at the top of the file.
+- **Do not promote automatically**: Only perform the specific addition or change requested.
+
+### 7. Version Suffix Convention
+When a requirement is updated via a requirement_change:
+- The new requirement gets an ID with a `-v<N>` suffix (starting at `variables.version_suffix_start`).
+- The `replaces_id` field on the new requirement points back to the original it supersedes.
+- If updating a requirement that already has a version suffix, increment the version.
+- The original requirement is marked as superseded during promotion.
+
+### 8. Technology Decisions as Requirements
+Technology selection entries are treated as implementable requirements in the tooling pipeline:
+- They flow through promote → diff → delta just like FR/NFR/AC/AT requirements.
+- They appear in the structured diff as created/updated/removed items.
+- They must be recorded in the app manifest when implemented.
+- Each entry defines a **capability** (what the system must do) and a **technology** (what fulfills it).
+
+## Output Format
+Return the updated YAML content for the target file, ensuring valid YAML syntax and strict adherence to the schema.

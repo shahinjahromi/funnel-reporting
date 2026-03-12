@@ -1,0 +1,318 @@
+# AI execution hints — patterns, gotchas, and shortcuts.
+# Read this to avoid common mistakes and redundant inspection.
+# Last updated: {DATE}
+#
+# This file uses {IMPL_ID} as a placeholder for the active implementation_id.
+# Resolve it from config.yaml → implementations.<ID> for the current run.
+
+# ─── Reading order for AI sessions ─────────────────────────────
+# When executing any command (plan, implement, fix), read files in this order
+# to build context with minimum wasted reads:
+reading_order:
+  always_first:
+    - .commands/config.yaml                  # Paths, identity, variables, and implementations
+    - .commands/codebase-context.yaml        # Full project structure per implementation (eliminates codebase exploration)
+    - .commands/ai-tooling-hints.yaml        # This file
+  note: >
+    After reading config.yaml, identify the active implementation_id. Then read
+    codebase-context.yaml → implementations.{IMPL_ID} for that implementation's
+    tech stack, file maps, and conventions. All paths below that reference
+    implementation subdirectories use the fixed layout documented in
+    specs_layout.implementation_subdirs (always relative to
+    paths.implementations_root/{IMPL_ID}/).
+  for_plan_generation:
+    - "{IMPL_ID}/01-delta-current/structured-diff.yaml"
+    - requirements.current_req_path_by_type/non_functional_requirements.yaml
+    - requirements.current_req_path_by_type/decisions.yaml
+    - "implementations.{IMPL_ID}.manifest_path"
+  for_plan_execution:
+    - "{IMPL_ID}/04-ai-plan-execution/paths.yaml"
+    - "{IMPL_ID}/03-ai-plan-current/plan.yaml"
+    - "{IMPL_ID}/01-delta-current/structured-diff.yaml"
+    - requirements.current_req_path_by_type/non_functional_requirements.yaml
+    - "implementations.{IMPL_ID}.manifest_path"
+  for_fix:
+    - "{IMPL_ID}/04-ai-plan-execution/paths.yaml"
+    - "{IMPL_ID}/03-ai-plan-current/plan.yaml"
+    - "{IMPL_ID}/06-extract-library-interfaces/ref-library-methods.yaml"
+    - requirements.current_req_path_by_type/non_functional_requirements.yaml
+
+# ─── Multi-implementation design ───────────────────────────────
+multi_implementation:
+  description: >
+    The specs repo supports multiple implementation IDs. Each implementation
+    has its own subdirectory under paths.implementations_root/{IMPL_ID}/
+    with its own delta, plan, execution, history, library interfaces, and fix artifacts.
+    Each implementation also targets its own application repository and manifest.
+    Shared prompts live in paths.shared_prompts/ and are reused by all
+    implementations — they require the user to specify which implementation_id to target.
+  required_input: >
+    The user MUST specify the implementation_id when invoking any prompt or command.
+    If no implementation_id is provided, stop and ask — do not guess or default.
+  how_to_resolve: >
+    1. Read config.yaml → implementations to see all registered implementations.
+    2. Use the implementation_id provided by the user. If none was provided, ask.
+    3. Use implementations.{IMPL_ID}.application_root for the implementation repo path.
+    4. Use implementations.{IMPL_ID}.manifest_path for the app manifest.
+    5. Derive implementation state paths from the fixed subdirectory layout below.
+    6. Read codebase-context.yaml → implementations.{IMPL_ID} for implementation-specific
+       structure, file maps, and conventions.
+    7. Tooling may maintain implementation-local AI app guidance at
+       paths.implementations_root/{IMPL_ID}/ai-app-hints.yaml.
+  implementation_id_format: "{PROJECT}_{STACK}_{SEQ} (e.g. MYAPP_NODEJS_01, MYAPP_PYTHON_01)"
+
+# ─── Specs repo layout ─────────────────────────────────────────
+specs_layout:
+  directory_numbering: "NN-name format (01-requirements, 02-implementation, etc.)"
+  shared_prompts:
+    description: "All prompts live in paths.shared_prompts/ (shared, implementation-agnostic, numbered by pipeline run order)"
+    01-prompt-diff.txt: "Structured diff generation (runs script) — outputs go to {IMPL_ID}/01-delta-current/"
+    02-prompt-plan.txt: "Plan generation prompt — outputs go to {IMPL_ID}/03-ai-plan-current/"
+    03-prompt-execute.txt: "Plan execution prompt — outputs go to {IMPL_ID}/04-ai-plan-execution/"
+    04-prompt-extract-library-interfaces.txt: "Library interface extraction — outputs go to {IMPL_ID}/06-extract-library-interfaces/"
+    05-prompt-fix.txt: "Startup error fixing prompt — reads/writes {IMPL_ID}/ artifacts"
+
+  # ─── Fixed implementation subdirectory layout ─────────────────
+  # Every implementation uses this EXACT layout under paths.implementations_root/{IMPL_ID}/.
+  # This is a fixed convention — no per-implementation manifest is needed.
+  # To resolve any implementation state path, combine:
+  #   config.yaml → paths.implementations_root + "/" + {IMPL_ID} + "/" + subdir below
+  implementation_subdirs:
+    description: >
+      Each subdirectory below exists under paths.implementations_root/{IMPL_ID}/
+      and contains per-implementation artifacts (outputs only, no prompts).
+      This layout is fixed for all implementations — never varies.
+    01-delta-current: "structured-diff.yaml — created/updated/removed requirements vs manifest"
+    02-delta-history: "Timestamped copies of past deltas (YYYYMMDDTHHMMSSZ-*.yaml)"
+    03-ai-plan-current: "plan.yaml, plan.md (generated by prompt-plan.txt)"
+    04-ai-plan-execution: "paths.yaml, results.yaml (generated by prompt-execute.txt)"
+    05-plan-execution-history: "Archived plans with timestamps (YYYY-MM-DD-HH-MM-SS-*.yaml)"
+    06-extract-library-interfaces: "ref-library-methods.yaml — public API signatures of all imported libraries"
+    07-fix: "(reserved for fix artifacts)"
+    08-update-history: "Implementation-specific change history (YYYY-MM-DD-NNNNNN.md)"
+
+  implementation_level_files:
+    ai_app_hints: "paths.implementations_root/{IMPL_ID}/ai-app-hints.yaml — tooling-maintained implementation-specific app hints"
+
+# ─── Implementation mapping ─────────────────────────────────────
+# Files under paths.implementation_mappings/ control which implementations
+# each requirement type applies to and provide per-requirement scope overrides.
+#
+# Each mapping file has:
+#   requirement_type:           — matches a requirement YAML type name
+#   default_implementation_ids: — which implementations get this type by default
+#   mappings:                   — per-requirement overrides (optional)
+#
+# default_implementation_ids accepts:
+#   ["*"]                       — all implementations (most common)
+#   ["{IMPL_ID}"]              — only specific implementation(s)
+#   ["MYAPP_*"]                — wildcard matching
+#
+# The scope.yaml file defines default file globs per implementation.
+implementation_mapping:
+  location: "config.yaml → paths.implementation_mappings (relative to specs_root)"
+  files:
+    - "scope.yaml — global default execution scope (file globs) per implementation_id"
+    - "<requirement_type>.yaml — one file per requirement type (functional_requirements, non_functional_requirements, etc.)"
+
+  scope_example: |
+    # scope.yaml
+    mapping_type: scope
+    description: Global default execution scope per implementation_id.
+    global_scopes:
+      - implementation_id: MYAPP_NODEJS_01
+        globs:
+          - "**/*"
+      - implementation_id: MYAPP_PYTHON_01
+        globs:
+          - "backend/**/*"
+          - "tests/**/*"
+
+  type_mapping_example: |
+    # functional_requirements.yaml — applies FR-* to all implementations
+    requirement_type: functional_requirements
+    default_implementation_ids:
+      - '*'
+    mappings: []
+
+  override_example: |
+    # technology_selection.yaml — some TS entries target specific implementations
+    requirement_type: technology_selection
+    default_implementation_ids:
+      - '*'
+    mappings:
+      # Override: TS-angular only applies to the Node.js implementation
+      - requirement_id: TS-angular
+        implementation_ids:
+          - MYAPP_NODEJS_01
+      # Override: TS-django only applies to the Python implementation
+      - requirement_id: TS-django
+        implementation_ids:
+          - MYAPP_PYTHON_01
+
+  technology_selection_notes: >
+    Technology selection entries (TS-*) are implementable requirements that flow
+    through the full pipeline (promote → diff → plan → execute → manifest).
+    By default, all TS entries apply to all implementations (default_implementation_ids: ["*"]).
+    When a technology is specific to one stack (e.g. TS-angular for Node.js,
+    TS-django for Python), add a mapping override so the diff tool only includes
+    it for the relevant implementation. The structured diff uses these mappings
+    to filter which TS entries appear for each implementation_id.
+
+# ─── Requirement ID patterns ───────────────────────────────────
+requirement_ids:
+  functional: "FR-NNN (e.g. FR-001, FR-088)"
+  functional_versioned: "FR-NNN-vN (e.g. FR-020-v2, FR-088-v5)"
+  non_functional: "NFR-NNN (e.g. NFR-001)"
+  non_functional_code: "NFR-COD-NNN (e.g. NFR-COD-001)"
+  technology_selection: "TS-name (e.g. TS-playwright, TS-redis)"
+  acceptance_criteria: "AC-NNN or AC-NFR-XXX-NNN"
+  acceptance_tests: "AT-NNN"
+  data_and_api_contracts: "DAC-name"
+  decisions: "DEC-XXX-NNN"
+  change_log: "CHG-NNN"
+
+# ─── Manifest format ───────────────────────────────────────────
+manifest_entry_format:
+  example: |
+    - requirement_id: NFR-COD-001
+      pinned_version: 1.0.0
+      test-status: untested
+      implemented_at: "2026-03-09T14:39:59-07:00 America/Denver"
+  notes:
+    - "pinned_version comes from the requirement's versioning.updated_on_version (or created_on_version)"
+    - "test-status is always 'untested' when first implemented"
+    - "implemented_at uses Mountain Time with offset (-07:00 or -06:00 DST) plus timezone name"
+    - "Append to requirement_baseline list — do NOT replace existing entries"
+    - "Manifest location is per-implementation: config.yaml → implementations.{IMPL_ID}.manifest_path"
+
+# ─── Common gotchas ─────────────────────────────────────────────
+gotchas:
+  - id: paths-are-relative
+    description: "paths.yaml values are relative to paths.yaml itself, NOT to the workspace root. Always resolve from the file's location."
+
+  - id: manifest-after-code
+    description: "NEVER add a requirement to the manifest before its code exists. The structured-diff tool uses the manifest as 'implemented' — premature entries corrupt the delta."
+
+  - id: nfr-manifestable
+    description: >
+      NFR-COD-* items are manifestable just like functional requirements. When an
+      NFR-COD appears in the structured diff as created, implement it by applying
+      it to all code you write or modify in this run, then add it to the app manifest.
+      Once manifested, the NFR will not reappear in the diff. On subsequent runs
+      where no new NFR-COD items are in the diff, existing NFRs are already recorded
+      in the manifest — apply them only to new or changed code for efficiency; do
+      not audit or refactor existing untouched code.
+
+  - id: scope-enforcement
+    description: "Only modify files listed in plan_metadata.scope and per-change scope_for_this_change. Do not touch out-of-scope files."
+
+  - id: verify-diff-clear-before-complete
+    description: >
+      Execution is complete only when regenerated structured-diff.yaml has zero
+      created, updated, removed, and technology_selection entries. After manifesting
+      each requirement, re-run diff verification and confirm that item no longer appears.
+
+  - id: implementation-specific-context
+    description: "Always resolve the active implementation_id before reading codebase-context.yaml. The file maps, tech stack, and conventions are per-implementation — do not assume they are global."
+
+  - id: tooling-not-in-pending
+    description: "Schema changes, tooling updates, and migration instructions are NOT application requirements. Never put them in 01-pending-promotion. Document them in .commands/ (ai-hints.yaml schema_migrations, config.yaml, or dedicated files)."
+
+  - id: identity-in-config-only
+    description: "requirement_set_id and app_identifier live ONLY in config.yaml → identity. Do not duplicate them in other files. _control.yaml holds only version management."
+
+# ─── Contract spec file versioning ────────────────────────────────
+contract_spec_versioning:
+  rule: >
+    When a contract spec file needs to be changed, do NOT edit the existing file
+    in place. Instead, create a new file with a version suffix appended to the
+    base name using semantic versioning:
+      <basename>-v<MAJOR>.<MINOR>.<PATCH>.yaml
+    The original file (without version suffix) is version 1.0.0.
+    The first change produces <basename>-v2.0.0.yaml (breaking changes),
+    <basename>-v1.1.0.yaml (additive changes), or <basename>-v1.0.1.yaml (fixes).
+    Subsequent changes increment from the latest versioned file.
+  examples:
+    - "rest_openapi.yaml → rest_openapi-v1.1.0.yaml (additive endpoints)"
+    - "domain_model.yaml → domain_model-v1.1.0.yaml (new entity added)"
+  update_dac_entry: >
+    After creating a new versioned spec file, update the corresponding DAC entry
+    in 03-current/data_and_api_contracts.yaml to point spec_path to the new file.
+    The old file must be retained (not deleted) for historical reference.
+  version_semantics:
+    major: "Breaking changes — removed endpoints, renamed fields, changed types"
+    minor: "Additive changes — new endpoints, new optional fields, new schemas"
+    patch: "Fixes — corrected descriptions, fixed schema errors, typo fixes"
+
+# ─── Schema migrations (tooling-level) ────────────────────────────
+# Document tooling-level schema changes here as they occur.
+schema_migrations: []
+
+# ─── Tooling commands reference ─────────────────────────────────
+tooling_commands:
+  promote: "Promotes pending changes from 01-pending-promotion into canonical requirements (02-diff, 03-current)"
+  merge: "Merges diff files into 03-current/merged/merged_requirements.yaml (aliases: update-merged, refresh-merged)"
+  delta: "Builds per-implementation delta: added/updated/removed vs app manifest (alias: pending)"
+  plan: "Creates current-plan.md and plan.md from current delta"
+  diff: "Produces structured-diff.yaml for AI coding input"
+  apply: "Updates app manifest for items with implementation_verified: true"
+  all: "Runs delta → plan → merge → diff in sequence"
+  bootstrap: "Initializes the requirements model structure"
+
+# ─── Structured diff shape (quick reference) ───────────────────
+structured_diff_shape:
+  top_level_keys: [diff_metadata, technology_selection, requirements_diff]
+  requirements_diff_keys: [created, updated, removed]
+  each_item_has:
+    - requirement_id
+    - new_requirement (with $schema, title, description, type, artifact_type, versioning, acceptance_criteria)
+  updated_items_also_have:
+    - original_requirement (with requirement_id, pinned_version, test-status, implemented_at)
+  nfr_note: >
+    NFR-COD-* items appear in created/updated/removed like any other requirement.
+    They are manifestable. When an NFR-COD appears as created, apply it to all code
+    you touch in this run and add it to the manifest after implementation. Once
+    manifested, it will not reappear in the diff. On runs with no new NFR-COD items,
+    apply existing NFRs only to new or changed code for efficiency.
+
+# ─── Plan shape (quick reference) ──────────────────────────────
+plan_shape:
+  top_level_keys: [plan_metadata, changes, manifest_update_instructions]
+  plan_metadata_keys: [plan_id, implementation_id, requirement_set_id, delta_source, generated_at, total_diff_items, paths, scope, code_analysis, standing_nfr_constraints, execution_completion_criteria, execution_results_artifact]
+  each_change_has: [change_id, requirement_delta, business_intent, what_will_be_changed, acceptance_criteria, scope_for_this_change, impacted_files, impacted_symbols, type_of_change, implementation_steps, expected_behavior_after_change, dependencies_and_side_effects, risk_level, validation, open_questions_or_assumptions]
+
+# ─── Results shape (quick reference) ───────────────────────────
+results_shape:
+  required_fields: [plan_id, implementation_id, start_datetime, end_datetime, total_diffs, implemented_diffs, remaining_diffs]
+  optional_fields: [notes, blockers]
+  datetime_format: "ISO 8601 with Mountain Time offset and timezone name"
+
+# ─── History naming conventions ─────────────────────────────────
+history_naming:
+  delta_history: "YYYYMMDDTHHMMSSZ-01-delta-current.yaml"
+  plan_history: "YYYY-MM-DD-HH-MM-SS-plan.yaml and plan.md"
+  results_history: "YYYY-MM-DD-HH-MM-SS-mt-results.yaml"
+  update_history: "YYYY-MM-DD-NNNNNN.md"
+  update_history_routing: >
+    Implementation-specific changes (code, manifest, plan execution, requirement
+    additions) go to {IMPL_ID}/08-update-history/. Tooling, process, prompt,
+    schema, and pipeline changes go to the specs-root update-history/ folder.
+
+# ─── Agnostic design ─────────────────────────────────────────────
+agnostic_design:
+  rule: >
+    All tooling and predefined prompts are application-agnostic and
+    implementation-agnostic. They serve as reusable templates that work for
+    any project and any implementation_id registered in config.yaml.
+    Prompts live in paths.shared_prompts/ (shared across all implementations).
+    Implementation-specific content is confined to config.yaml,
+    codebase-context.yaml, paths.implementation_mappings/, and 01-requirements/.
+    Implementation subfolders under paths.implementations_root/ contain only
+    generated artifacts (outputs), not prompts.
+  never_modify: >
+    NEVER modify tooling scripts (.commands/, ai-development-tooling/),
+    prompt files (00-prompts/01-*.txt through 05-*.txt), or hint files
+    (ai-tooling-hints.yaml, codebase-context.yaml structure) unless the user
+    explicitly requests changes to the tooling or prompts themselves.
+    These files are shared infrastructure, not per-run artifacts.

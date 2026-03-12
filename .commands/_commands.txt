@@ -1,0 +1,78 @@
+## Configuration
+Read paths and variables from: `./config.yaml`
+- All paths are relative to `paths.workspace_root` unless noted otherwise.
+- Tooling Command: `paths.workspace_root / paths.tooling_command`
+- Requirements Path: `requirements.current_req_path_by_type` (relative to specs_root)
+- Implementations: `implementations` (collection keyed by implementation_id)
+
+## AI Context (read these first to skip codebase exploration)
+- **Codebase context:** `./codebase-context.yaml` — per-implementation project structure, tech stack, file maps, naming conventions. Select `implementations.{IMPL_ID}` for the active implementation.
+- **AI hints:** `./ai-tooling-hints.yaml` — reading order, layout conventions, mapping guide, gotchas, patterns.
+
+## Environment Setup (shared — set once per session)
+# All paths derive from workspace_root (config.yaml → paths.workspace_root)
+export AI_DEV_WORKSPACE=/media/psf/z-work-ai-enablement/projects
+export AI_DEV_SPECS="$AI_DEV_WORKSPACE/{SPECS_REPO_DIR}"
+export AI_DEV_TOOLING_BASE="$AI_DEV_WORKSPACE/ai-development-tooling"
+export AI_DEV_REQ="$AI_DEV_SPECS/01-requirements"
+export AI_DEV_IMPL_ROOT="$AI_DEV_SPECS/02-implementation/01-implementations"
+export AI_DEV_PROMPTS="$AI_DEV_SPECS/02-implementation/00-prompts"
+export AI_DEV_TOOLING_CMD="$AI_DEV_TOOLING_BASE/ai-tooling.sh"
+
+### Per-implementation variables (REQUIRED — choose one before running any command)
+# config.yaml supports multiple implementations. You MUST set AI_DEV_IMPL and
+# AI_DEV_APP to the target implementation before running terminal or chat commands.
+# Look up available IDs in config.yaml → implementations.
+
+#### Example: {IMPL_ID}
+export AI_DEV_IMPL={IMPL_ID}
+export AI_DEV_APP="$AI_DEV_WORKSPACE/{APP_REPO_DIR}"
+
+#### Example: (future) {APP_SLUG_UPPER}_PYTHON_01
+# export AI_DEV_IMPL={APP_SLUG_UPPER}_PYTHON_01
+# export AI_DEV_APP="$AI_DEV_WORKSPACE/{APP_REPO_DIR}-python"
+
+## Commands
+
+### 1. Promote Pending Requirements
+In terminal:
+`$AI_DEV_TOOLING_CMD promote -r "$AI_DEV_REQ" --implementation-id "$AI_DEV_IMPL"`
+
+### 2. Generate Structured Diff
+In chat or terminal:
+`execute prompt at $AI_DEV_PROMPTS/01-prompt-diff.txt for implementation $AI_DEV_IMPL`
+Or directly in terminal:
+`$AI_DEV_TOOLING_CMD diff -r "$AI_DEV_REQ" --implementation-id "$AI_DEV_IMPL"`
+
+### 3. Generate Implementation Plan
+In chat:
+`execute prompt at $AI_DEV_PROMPTS/02-prompt-plan.txt for implementation $AI_DEV_IMPL`
+
+### 4. Execute Implementation Plan
+In chat:
+`execute prompt at $AI_DEV_PROMPTS/03-prompt-execute.txt for implementation $AI_DEV_IMPL`
+
+### 4a. Extract Library Interfaces (optional, before fix)
+In chat:
+`execute prompt at $AI_DEV_PROMPTS/04-prompt-extract-library-interfaces.txt for implementation $AI_DEV_IMPL`
+
+### 4b. Verify Diff Is Fully Clear
+In terminal:
+`python3 "$AI_DEV_TOOLING_BASE/verify_execution_complete.py" -r "$AI_DEV_REQ" -a "$AI_DEV_APP" --implementation-id "$AI_DEV_IMPL" --results-path "$AI_DEV_IMPL_ROOT/$AI_DEV_IMPL/04-ai-plan-execution/results.yaml"`
+
+### 5. Fix Startup Errors
+In chat:
+`execute prompt at $AI_DEV_PROMPTS/05-prompt-fix.txt for implementation $AI_DEV_IMPL`
+
+## E2E Tests (optional — customize for your project)
+
+All commands run from the application root: `$AI_DEV_APP`
+
+### Run All Tests (Headless)
+`cd "$AI_DEV_APP" && npm run test:e2e`
+
+### Run All Tests (Headed — Human Observable)
+`cd "$AI_DEV_APP" && npm run test:e2e:headed`
+
+### Run All Tests (Debug)
+`cd "$AI_DEV_APP" && npm run test:e2e:debug`

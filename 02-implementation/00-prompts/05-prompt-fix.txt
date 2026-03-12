@@ -1,0 +1,26 @@
+# Fix startup / build errors
+
+## Setup
+1. Read `../../.commands/config.yaml`.
+2. The user MUST specify the **implementation_id** (`{IMPL_ID}`). If missing, **stop and ask**.
+3. Path shorthands (all from `config.yaml → implementations.{IMPL_ID}`):
+   - `IMPL_STATE` = `.state.root`
+   - `APP_ROOT` = `.application_root`
+   - `MANIFEST` = `.manifest_path`
+   - `STARTUP` = `.startup_script_path`
+4. Pre-read (BEFORE inspecting source):
+   - `../../.commands/codebase-context.yaml` → `implementations.{IMPL_ID}`
+   - `../../.commands/ai-tooling-hints.yaml`
+
+## Context (read before fixing)
+- Plan: `IMPL_STATE/03-ai-plan-current/plan.yaml`
+- Library interfaces: `IMPL_STATE/06-extract-library-interfaces/ref-library-methods.yaml`
+- Execution paths: `IMPL_STATE/04-ai-plan-execution/paths.yaml`
+
+## Fix rules
+- Use terminal output to identify the failure.
+- Iterate until `STARTUP` runs cleanly.
+- Missing dependency? Add to workspace dependency manifest first.
+- Library usage/typing issue? Consult `ref-library-methods.yaml`.
+- Keep fixes consistent with plan scope and intent.
+- No unrelated changes beyond what resolves the errors.

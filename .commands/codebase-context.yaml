@@ -1,0 +1,103 @@
+# Pre-digested codebase context for AI sessions.
+# Read this BEFORE inspecting source files — it eliminates most discovery work.
+# Last updated: {DATE}
+#
+# This file is organized by implementation_id. Each implementation has its own
+# project structure, tech stack, and file maps. Select the entry matching the
+# active implementation_id from config.yaml → implementations.<ID>.
+
+# ─── Per-implementation codebase context ────────────────────────
+implementations:
+
+  {IMPL_ID}:
+    project:
+      name: "{APP_NAME}"
+      monorepo: false                    # true if client+server in one repo
+      package_manager: npm               # npm, yarn, pip, cargo, etc.
+      # workspaces: [client, server]     # uncomment if monorepo
+      # root_package_json: package.json
+
+    tech_stack:
+      # Customize for your project's technology choices.
+      # server:
+      #   runtime: Node.js
+      #   framework: Express 4.x
+      #   language: TypeScript 5.x
+      #   orm: Prisma
+      #   database: PostgreSQL
+      #   validation: Zod
+      #   auth: JWT
+      # client:
+      #   framework: Angular / React / Vue / etc.
+      #   language: TypeScript
+      #   styling: Tailwind CSS
+      # testing:
+      #   e2e: Playwright
+      #   unit: Jest / Karma / etc.
+
+    ports:
+      # server: 4001
+      # client: 4201
+
+    env_vars:
+      # required: [DATABASE_URL]
+      # optional: [PORT, NODE_ENV]
+      # env_file: server/.env
+
+    npm_scripts: {}
+      # root:
+      #   dev: "concurrently server + client dev"
+      # server:
+      #   dev: "tsx watch src/index.ts"
+      # client:
+      #   dev: "ng serve --port 4201"
+
+    # ─── Server file map ──────────────────────────────────────
+    # All paths are relative to the implementation's application_root.
+    # server_layout:
+    #   entry: server/src/index.ts
+    #   config: []
+    #   routes:
+    #     mount_prefix: /api
+    #     files: []
+    #   services: []
+    #   middleware: []
+    #   utils: []
+
+    # ─── Client file map ──────────────────────────────────────
+    # client_layout:
+    #   entry: client/src/main.ts
+    #   routes: client/src/app/app.routes.ts
+    #   core: []
+    #   layout: []
+    #   features: []
+
+    # ─── Database schema ──────────────────────────────────────
+    # prisma:
+    #   schema_path: server/prisma/schema.prisma
+    #   models: []
+    #   enums: []
+
+    # ─── E2E test map ─────────────────────────────────────────
+    # e2e_tests:
+    #   config: tests/e2e/playwright.config.ts
+    #   specs: []
+
+    # ─── Other notable files ──────────────────────────────────
+    other:
+      manifests_dir: manifests/
+      requirements_manifest: manifests/requirements-manifest.yaml
+      # local_dev_script: scripts/local-dev.sh
+
+    # ─── Naming conventions ───────────────────────────────────
+    conventions: {}
+      # server_routes: "camelCase filename, mounted at /api/kebab-case"
+      # server_services: "camelCaseService.ts"
+      # client_components: "kebab-case directories, component.ts suffix"
+      # amounts: "All monetary values stored as integer cents (*Cents fields)"
+
+  # ── Add future implementations here ──────────────────────────
+  # {IMPL_ID_2}:
+  #   project:
+  #     name: "{APP_NAME} (Python)"
+  #     ...

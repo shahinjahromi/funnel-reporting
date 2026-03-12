@@ -1,0 +1,60 @@
+schema_version: 1
+project: "{SPECS_REPO_DIR}"
+layout:
+  - folder: .commands
+    purpose: Single configuration file, AI context, and command reference.
+    file_types:
+      - pattern: config.yaml
+        purpose: Identity (requirement_set_id, app_identifier), paths, implementations, variables. Single source of truth.
+      - pattern: codebase-context.yaml
+        purpose: Per-implementation project structure, tech stack, file maps for AI.
+      - pattern: ai-tooling-hints.yaml
+        purpose: Fixed implementation layout, mapping guide, gotchas, patterns, shapes.
+      - pattern: _commands.txt
+        purpose: Environment setup and command reference.
+      - pattern: explanation.txt
+        purpose: Full pipeline explanation.
+      - pattern: add-or-update-pending-requirement-prompt.txt
+        purpose: Prompt for adding/updating requirements.
+  - folder: 01-requirements
+    purpose: Canonical requirements source, promotion staging, and requirement diffs.
+    file_types:
+      - pattern: 01-pending-promotion/_control.yaml
+        purpose: Version management only (iteration_id, current_version, next_version).
+      - pattern: 01-pending-promotion/**/*.yaml
+        purpose: Pending requirement artifacts awaiting promotion.
+      - pattern: 02-diff/**/*.yaml
+        purpose: Requirement diff timelines used to reconstruct merged requirements state.
+      - pattern: 03-current/**/*.yaml
+        purpose: Current grouped requirement artifacts.
+      - pattern: 03-current/merged/*.yaml
+        purpose: Generated merged requirement outputs.
+  - folder: 02-implementation
+    purpose: Per-implementation execution state, shared prompts, and implementation mappings.
+    file_types:
+      - pattern: 00-prompts/*.txt
+        purpose: Shared prompts (implementation-agnostic, numbered by pipeline run order).
+      - pattern: 02-implementation-mapping/scope.yaml
+        purpose: Global default execution scope per implementation_id (globs/files/folders).
+      - pattern: 02-implementation-mapping/<type>.yaml
+        purpose: Per-type mapping rules (which implementations each requirement type applies to).
+      - pattern: 01-implementations/<implementation_id>/ai-app-hints.yaml
+        purpose: Tooling-maintained implementation-specific app hints.
+      - pattern: 01-implementations/<implementation_id>/01-delta-current/structured-diff.yaml
+        purpose: Structured diff; created/updated/removed vs app baseline.
+      - pattern: 01-implementations/<implementation_id>/02-delta-history/*.yaml
+        purpose: Historical snapshots of prior delta files.
+      - pattern: 01-implementations/<implementation_id>/03-ai-plan-current/*.md
+        purpose: Current AI implementation plan.
+      - pattern: 01-implementations/<implementation_id>/04-ai-plan-execution/*.yaml
+        purpose: Plan execution paths and results.
+      - pattern: 01-implementations/<implementation_id>/05-plan-execution-history/*
+        purpose: Archived historical AI plan files.
+      - pattern: 01-implementations/<implementation_id>/06-extract-library-interfaces/*
+        purpose: Library API snapshots.
+      - pattern: 01-implementations/<implementation_id>/07-fix/*
+        purpose: Fix artifacts.
+      - pattern: 01-implementations/<implementation_id>/08-update-history/*
+        purpose: Implementation-specific change history.
+  - folder: update-history
+    purpose: Time-stamped change history entries for tooling and pipeline updates.

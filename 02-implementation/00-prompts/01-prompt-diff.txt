@@ -1,0 +1,18 @@
+# Generate structured diff
+
+## Setup
+1. Read `../../.commands/config.yaml`.
+2. The user MUST specify the **implementation_id** (`{IMPL_ID}`). If missing, **stop and ask**.
+3. Resolve from config.yaml:
+   - `TOOLING_CMD` = `execution.tooling_command`
+   - `REQ_PATH` = parent of `requirements.current_req_path_by_type`
+
+## Run
+```
+$TOOLING_CMD diff -r "$REQ_PATH" --implementation-id "{IMPL_ID}"
+```
+
+## After
+- Verify exit code 0.
+- Read `implementations.{IMPL_ID}.state.delta_current/structured-diff.yaml`.
+- Report counts: created, updated, removed, technology_selection entries.

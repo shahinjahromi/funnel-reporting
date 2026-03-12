@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Non-Functional Requirements Schema (Structured)",
+  "type": "object",
+  "required": ["schema_version", "type", "items"],
+  "properties": {
+    "schema_version": { "type": "integer" },
+    "type": { "const": "non_functional_requirements" },
+    "generated_at": { "type": "string", "format": "date" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "section"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^NFR(-[A-Z0-9]+)*-[0-9]{3}(-v[0-9]+)?$" },
+          "replaces_id": { "type": "string", "pattern": "^NFR(-[A-Z0-9]+)*-[0-9]{3}(-v[0-9]+)?$" },
+          "text": { "type": "string" },
+          "section": { "type": "string" },
+          "acceptance_criteria": { "type": "array", "items": { "$ref": "_ac_definition.json" } }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+diff_metadata:
+  requirement_set_id: "{APP_SLUG}"
+  implementation_id: "{IMPL_ID}"
+  generated_at: null
+  requirements_version_target: null
+  requirements_version_implemented: null
+  total_created: 0
+  total_updated: 0
+  total_removed: 0
+technology_selection:
+  implementation_id: "{IMPL_ID}"
+  entries: []
+requirements_diff:
+  created: []
+  updated: []
+  removed: []

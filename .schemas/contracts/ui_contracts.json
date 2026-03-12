@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "UI Contracts Schema",
+  "type": "object",
+  "required": ["schema_version", "type", "items"],
+  "properties": {
+    "schema_version": { "type": "integer" },
+    "type": { "const": "ui_contracts" },
+    "version": { "type": "string" },
+    "generated_at": { "type": "string", "format": "date" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "format", "section_path"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^UIC-[0-9]+(-v[0-9]+)?$" },
+          "replaces_id": { "type": "string", "pattern": "^UIC-[0-9]+(-v[0-9]+)?$" },
+          "format": { "type": "string", "enum": ["ui_contract_yaml", "user_flow_yaml", "component_spec_yaml", "markdown"] },
+          "text": { "type": "string" },
+          "spec": { "type": "string" },
+          "section_path": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+        },
+        "anyOf": [{ "required": ["spec"] }, { "required": ["text"] }]
+      }
+    },
+    "paragraphs": { "type": "array", "items": { "type": "string" } }
+  }
+}

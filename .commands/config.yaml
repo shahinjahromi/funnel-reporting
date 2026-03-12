@@ -1,0 +1,103 @@
+# ============================================================================
+# Configuration for requirements management and implementation prompts
+# ============================================================================
+# Single source of truth for all project identity, paths, and implementations.
+#
+# PATH CONVENTION:
+#   workspace_root is the single absolute anchor.
+#   All other paths are relative to workspace_root unless marked otherwise.
+#   To resolve any path: workspace_root + "/" + relative_path
+#
+# KNOWN FIXED PATHS (same for every application):
+#   ai_tooling          = ai-development-tooling
+#   tooling_command      = ai-development-tooling/ai-tooling.sh
+#
+# SETUP: Replace all {PLACEHOLDER} values with your project-specific values.
+#   {APP_NAME}           — Human-readable app name (e.g. "My App")
+#   {APP_SLUG}           — Kebab-case slug used as requirement_set_id (e.g. "my-app")
+#   {APP_IDENTIFIER}     — Underscore identifier for manifest (e.g. "my_app_main")
+#   {SPECS_REPO_DIR}     — Name of this specs repo directory (e.g. "my-app-specs")
+#   {APP_REPO_DIR}       — Name of the application repo directory (e.g. "my_app-main")
+#   {IMPL_ID}            — Implementation ID (e.g. "MYAPP_NODEJS_01")
+# ============================================================================
+
+# ─── Project identity ─────────────────────────────────────────
+# Canonical values. No other file should duplicate them.
+identity:
+  requirement_set_id: {APP_SLUG}
+  app_identifier: {APP_IDENTIFIER}
+  app_name: "{APP_NAME}"
+
+# ─── Paths ────────────────────────────────────────────────────
+# workspace_root is the only absolute path. Everything else is relative to it.
+paths:
+  workspace_root: /media/psf/z-work-ai-enablement/projects
+
+  # Known fixed paths (same across all applications)
+  ai_tooling: ai-development-tooling                          # shared tooling repo
+  tooling_command: ai-development-tooling/ai-tooling.sh       # main CLI entry point
+
+  # Per-application paths (relative to workspace_root)
+  specs_root: {SPECS_REPO_DIR}                                # this specs repo
+  app_root: {APP_REPO_DIR}                                    # application repo
+
+  # Specs-internal paths (relative to specs_root)
+  implementations_root: 02-implementation/01-implementations
+  implementation_mappings: 02-implementation/02-implementation-mapping
+  shared_prompts: 02-implementation/00-prompts
+
+# ─── Requirements paths (relative to specs_root) ──────────────
+requirements:
+  pending_req_path: 01-requirements/01-pending-promotion
+  current_req_path_by_type: 01-requirements/03-current
+  current_req_path_merged: 01-requirements/03-current/merged/merged_requirements.yaml
+  diff_path: 01-requirements/02-diff
+  schemas_root: .schemas
+
+# ─── Implementations ──────────────────────────────────────────
+# Each entry is keyed by implementation_id.
+# Multiple implementations can coexist; the user MUST specify which
+# implementation_id to target when invoking any prompt or command.
+#
+# Implementation subdirectory layout is fixed and documented in
+# ai-tooling-hints.yaml → specs_layout.implementation_subdirs.
+# You do NOT need to repeat it here — only provide the app linkage.
+#
+# Per-implementation paths are relative to workspace_root.
+implementations:
+  {IMPL_ID}:
+    implementation_id: {IMPL_ID}
+    application_root: {APP_REPO_DIR}                                          # relative to workspace_root
+    startup_script: {APP_REPO_DIR}/scripts/local-dev.sh                       # relative to workspace_root
+    manifest_path: {APP_REPO_DIR}/manifests/requirements-manifest.yaml        # relative to workspace_root
+
+    # Application structure paths (relative to application_root)
+    # Uncomment and customize to match your project's directory layout.
+    application: {}
+      # server_routes: server/src/routes
+      # server_services: server/src/services
+      # server_middleware: server/src/middleware
+      # server_config: server/src/config
+      # server_utils: server/src/utils
+      # client_features: client/src/app/features
+      # client_core: client/src/app/core
+      # client_layout: client/src/app/layout
+      # prisma_schema: server/prisma/schema.prisma
+      # e2e_tests: tests/e2e
+
+  # ── Add future implementations here ──────────────────────────
+  # {IMPL_ID_2}:
+  #   implementation_id: {IMPL_ID_2}
+  #   application_root: {APP_REPO_DIR}-python
+  #   manifest_path: {APP_REPO_DIR}-python/manifests/requirements-manifest.yaml
+
+# ─── AI context files (relative to specs_root) ────────────────
+ai_context:
+  codebase_context: .commands/codebase-context.yaml
+  ai_hints: .commands/ai-tooling-hints.yaml
+
+# ─── Prompt variables ─────────────────────────────────────────
+variables:
+  timezone: America/Denver
+  default_version: 1.0.0
+  version_suffix_start: v2

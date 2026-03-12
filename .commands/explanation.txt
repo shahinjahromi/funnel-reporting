@@ -1,0 +1,319 @@
+================================================================================
+  AI-DRIVEN REQUIREMENTS-TO-CODE PIPELINE — HOW IT WORKS
+================================================================================
+
+This system turns written requirements into implemented, verified code through
+a repeatable pipeline. A human writes what they want in plain language; tooling
+and AI handle the rest. The pipeline has two phases: requirements management
+and code implementation.
+
+
+────────────────────────────────────────────────────────────────────────────────
+  PHASE 1: REQUIREMENTS MANAGEMENT
+────────────────────────────────────────────────────────────────────────────────
+
+STEP 0 — ADD A PENDING REQUIREMENT (human or AI, in chat)
+─────────────────────────────────────────────────────────────
+
+  What you do:
+    Describe what you want in natural language, e.g. "add FDIC logo to login
+    page" or "add Redis for caching." The AI (or a human) writes the formal
+    requirement into the pending area.
+
+  What happens behind the scenes:
+    - The AI reads the prompt at .commands/add-or-update-pending-requirement-prompt.txt
+    - It identifies the requirement type (functional, non-functional, technology
+      selection, data contract, UI contract, etc.)
+    - It reads the JSON schema for that type from the .schemas/ folder to know
+      the exact structure required:
+
+        .schemas/
+        ├── functional_requirements.json     — FR-xxx (features)
+        ├── non_functional_requirements.json — NFR-xxx (quality/constraints)
+        ├── technology_selection.json        — TS-xxx (tech choices)
+        ├── acceptance_criteria.json         — AC-xxx (verification rules)
+        ├── acceptance_tests.json            — AT-xxx (test definitions)
+        ├── requirement_change.json          — Updates/deletions to existing reqs
+        └── contracts/
+            ├── data_and_api_contracts.json  — DAC-xxx (API/data contracts)
+            ├── ui_contracts.json            — UIC-xxx (UI rules)
+            ├── domain_model.json            — Domain entity definitions
+            ├── logical_database_schema.json — Logical DB design
+            └── physical_database_schema.json— Physical DB design
+
+    - It generates a unique ID (e.g. FR-119) by checking the highest existing ID
+    - It writes structured YAML into the correct file under:
+        01-requirements/01-pending-promotion/<type>.yaml
+    - Each requirement includes acceptance criteria (what "done" means) and
+      optionally acceptance tests (how to verify)
+
+  Why schemas matter:
+    Schemas enforce a consistent structure so the tooling pipeline can
+    automatically process requirements. Without them, the promote and diff
+    tools would not know how to compare, version, or track requirements.
+
+  To update or delete an existing requirement:
+    The AI creates an entry in requirement_changes.yaml with action "update"
+    or "delete", referencing the original ID. Updates get a version suffix
+    (e.g. FR-015 becomes FR-015-v2). The original is marked superseded
+    during promotion.
+
+
+STEP 1 — PROMOTE PENDING REQUIREMENTS (terminal command)
+─────────────────────────────────────────────────────────
+
+  Command:
+    ai-tooling.sh promote -r <requirements-path> --implementation-id <impl-id>
+
+  What happens behind the scenes:
+    - Reads all YAML files from 01-pending-promotion/
+    - Validates each item against its JSON schema
+    - Moves validated items into 03-current/<type>.yaml (the canonical set)
+    - For requirement_changes with action "update": creates the new versioned
+      requirement and marks the original as superseded
+    - For requirement_changes with action "delete": removes the requirement
+    - INCREMENTS THE REQUIREMENTS VERSION — each promotion creates a new
+      version number. This version is stamped on every requirement added or
+      changed in this batch via created_version and updated_version fields.
+      The version history lets the diff tool know which requirements are new
+      since the last implementation run.
+    - Generates version-stamped diff files in 02-diff/
+    - Clears the pending files (resets items to empty arrays)
+    - After promotion, 03-current/ is the single source of truth for all
+      requirements
+
+  Key concept:
+    Pending promotion is a staging area. Nothing affects the implementation
+    pipeline until it is promoted. This lets you batch multiple changes and
+    review them before they flow downstream.
+
+
+STEP 2 — GENERATE STRUCTURED DIFF (terminal command or chat prompt)
+────────────────────────────────────────────────────────────────────
+
+  Command:
+    Execute the shared prompt at
+    02-implementation/00-prompts/01-prompt-diff.txt
+    specifying the target implementation_id
+    (or directly: ai-tooling.sh diff -r <requirements-path> --implementation-id <impl-id>)
+
+  What happens behind the scenes:
+    - Reads ALL current requirements from 03-current/ (every type)
+    - Reads the app manifest from the implementation repo
+    - The manifest lists every requirement_id that has been implemented in code
+    - Compares the two sets and produces structured-diff.yaml containing:
+        created:  requirements that exist in current but NOT in the manifest
+        updated:  requirements where a new version replaces an implemented one
+        removed:  requirements that were deleted but are still in the manifest
+    - Also includes technology_selection entries for the implementation
+    - Writes the diff to:
+        02-implementation/01-implementations/<impl-id>/01-delta-current/
+    - Archives the previous diff to 02-delta-history/ with a timestamp
+
+  Key concept:
+    The structured diff is the "work order" for the AI. It tells the AI
+    exactly what is new, what changed, and what was removed — nothing more.
+    The AI should not implement anything outside this diff.
+
+
+────────────────────────────────────────────────────────────────────────────────
+  PHASE 2: CODE IMPLEMENTATION
+────────────────────────────────────────────────────────────────────────────────
+
+STEP 3 — GENERATE IMPLEMENTATION PLAN (AI chat)
+────────────────────────────────────────────────
+
+  Command:
+    Ask the AI to execute the shared prompt at
+    02-implementation/00-prompts/02-prompt-plan.txt
+    specifying the target implementation_id
+
+  What happens behind the scenes:
+    - The AI reads the structured diff, the codebase context, NFRs, decisions,
+      and the app manifest
+    - It analyzes the existing code to identify impacted files and symbols
+    - For each diff item, it produces a detailed plan entry with:
+        - what_will_be_changed (detailed description)
+        - scope_for_this_change (which files/folders)
+        - impacted_files and impacted_symbols (from code analysis)
+        - implementation_steps (concrete steps)
+        - acceptance_criteria (from the requirement)
+        - risk_level, validation, dependencies
+    - Non-functional requirements (NFR-COD-*) are manifestable like any other
+      requirement — they appear in created/updated/removed and get added to
+      the app manifest when implemented
+    - Once manifested, NFRs apply only to new or changed code for efficiency;
+      no codebase-wide audits are needed
+    - Outputs plan.yaml + plan.md in 03-ai-plan-current/
+    - Outputs paths.yaml in 04-ai-plan-execution/ (relative paths for the
+      execution step)
+
+  Key concept:
+    The plan is the bridge between "what we want" (requirements) and "what
+    we'll code" (implementation). It prevents the AI from going off-script,
+    inventing features, or touching code it shouldn't.
+
+
+STEP 4 — EXECUTE IMPLEMENTATION PLAN (AI chat)
+───────────────────────────────────────────────
+
+  Command:
+    Ask the AI to execute the shared prompt at
+    02-implementation/00-prompts/03-prompt-execute.txt
+    specifying the target implementation_id
+
+  What happens behind the scenes:
+    - The AI reads the plan, the structured diff, paths.yaml, and the codebase
+    - It implements each change from the plan, requirement by requirement:
+        1. Writes or modifies source code
+        2. Verifies the code compiles/runs
+        3. Updates the app manifest with the implemented requirement_id,
+           pinned_version, and implemented_at timestamp
+    - The manifest is updated ONLY AFTER code exists — never before
+    - Execution continues through ALL planned items, not just the first one
+    - After all items are done, it writes results.yaml with:
+        start_datetime, end_datetime, total_diffs, implemented_diffs,
+        remaining_diffs (must be 0 for success), and any blockers
+    - Completion is only valid when regenerated diff has zero:
+        created + updated + removed + unimplemented technology_selection entries
+    - Archives the completed plan to 05-plan-execution-history/ with timestamp
+
+  Key concept:
+    The manifest is the source of truth for "what is implemented." The
+    structured diff tool uses it to determine what is still pending. Adding
+    a requirement_id to the manifest without implementing its code would
+    corrupt the pipeline — the diff would think it is done when it is not.
+
+  The app manifest ({APP_REPO_DIR}/manifests/requirements-manifest.yaml):
+    This file lives in the application repo and lists every requirement that
+    has been implemented in code. It has a header with version tracking and
+    a requirement_baseline list.
+
+
+STEP 5 — FIX STARTUP ERRORS (AI chat, if needed)
+─────────────────────────────────────────────────
+
+  Command:
+    Ask the AI to execute the shared prompt at
+    02-implementation/00-prompts/05-prompt-fix.txt
+    specifying the target implementation_id
+
+  What happens behind the scenes:
+    - The AI reads the plan, the code, and any error output
+    - It fixes compilation errors, missing imports, TypeScript issues,
+      runtime boot failures, etc.
+    - It re-validates that the server and client start cleanly
+    - This step is only needed if Step 4 left errors behind
+
+  Key concept:
+    This is a recovery step. The execution prompt tries to leave the code
+    in a working state, but complex changes sometimes introduce errors that
+    need a focused fix pass.
+
+
+────────────────────────────────────────────────────────────────────────────────
+  VERIFICATION: E2E TESTS
+────────────────────────────────────────────────────────────────────────────────
+
+After implementation, end-to-end tests verify the acceptance tests defined
+in the requirements. Configure your test runner in the application repo.
+
+
+────────────────────────────────────────────────────────────────────────────────
+  THE FULL CYCLE (VISUAL SUMMARY)
+────────────────────────────────────────────────────────────────────────────────
+
+  Human describes a feature in plain language
+       │
+       ▼
+  ┌─────────────────────────────────────────┐
+  │  STEP 0: Add Pending Requirement        │
+  │  (AI writes structured YAML validated   │
+  │   against JSON schemas)                 │
+  │  Output: 01-pending-promotion/*.yaml    │
+  └────────────────────┬────────────────────┘
+                       │
+                       ▼
+  ┌─────────────────────────────────────────┐
+  │  STEP 1: Promote (terminal)             │
+  │  (Tooling validates, versions, and      │
+  │   moves to canonical 03-current/)       │
+  │  Output: 03-current/*.yaml              │
+  └────────────────────┬────────────────────┘
+                       │
+                       ▼
+  ┌─────────────────────────────────────────┐
+  │  STEP 2: Diff (terminal)                │
+  │  (Compares current reqs vs app manifest │
+  │   to find what is new/changed/removed)  │
+  │  Output: structured-diff.yaml           │
+  └────────────────────┬────────────────────┘
+                       │
+                       ▼
+  ┌─────────────────────────────────────────┐
+  │  STEP 3: Plan (AI chat)                 │
+  │  (AI reads diff + code, produces        │
+  │   actionable plan with file scope)      │
+  │  Output: plan.yaml + plan.md            │
+  └────────────────────┬────────────────────┘
+                       │
+                       ▼
+  ┌─────────────────────────────────────────┐
+  │  STEP 4: Execute (AI chat)              │
+  │  (AI implements code, updates manifest  │
+  │   only after code exists)               │
+  │  Output: working code + results.yaml    │
+  └────────────────────┬────────────────────┘
+                       │
+                       ▼
+  ┌─────────────────────────────────────────┐
+  │  STEP 5: Fix (AI chat, if needed)       │
+  │  (Fix any compilation/startup errors)   │
+  └────────────────────┬────────────────────┘
+                       │
+                       ▼
+  ┌─────────────────────────────────────────┐
+  │  VERIFY: E2E Tests (terminal)           │
+  │  (Test runner executes acceptance tests)│
+  └────────────────────┬────────────────────┘
+                       │
+                       ▼
+            Repeat for next set of features
+
+
+────────────────────────────────────────────────────────────────────────────────
+  KEY FILES AND FOLDERS
+────────────────────────────────────────────────────────────────────────────────
+
+  <specs-repo>/
+  ├── .schemas/                    — JSON schemas that validate requirement YAML
+  ├── .commands/
+  │   ├── _commands.txt            — This command reference
+  │   ├── config.yaml              — All paths, variables, implementation configs
+  │   ├── codebase-context.yaml    — Pre-digested codebase structure for AI
+  │   └── ai-tooling-hints.yaml    — Gotchas, patterns, conventions for AI
+  ├── 01-requirements/
+  │   ├── 01-pending-promotion/    — Staging area for new/changed requirements
+  │   ├── 02-diff/                 — Version-stamped diffs from promotion
+  │   └── 03-current/              — Canonical requirements (source of truth)
+  └── 02-implementation/
+      ├── 00-prompts/              — SHARED prompts (implementation-agnostic, numbered by run order)
+      │   ├── 01-prompt-diff.txt                       — Structured diff generation (runs script)
+      │   ├── 02-prompt-plan.txt                       — Plan generation
+      │   ├── 03-prompt-execute.txt                    — Plan execution
+      │   ├── 04-prompt-extract-library-interfaces.txt — Library interface extraction
+      │   └── 05-prompt-fix.txt                        — Startup error fixing
+      └── 01-implementations/
+          └── {IMPL_ID}/           — Per-implementation artifacts (outputs only)
+              ├── 01-delta-current/    — structured-diff.yaml (work order)
+              ├── 02-delta-history/    — Archived past diffs
+              ├── 03-ai-plan-current/  — plan.yaml + plan.md (current plan)
+              ├── 04-ai-plan-execution/— paths.yaml + results.yaml
+              ├── 05-plan-execution-history/ — Archived completed plans
+              ├── 06-extract-library-interfaces/ — Library API snapshots
+              ├── 07-fix/              — (reserved for fix artifacts)
+              └── 08-update-history/   — Implementation-specific change history
+
+  <app-repo>/
+  └── manifests/
+      └── requirements-manifest.yaml — Source of truth for "what is implemented"

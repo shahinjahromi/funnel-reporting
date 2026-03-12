@@ -1,20 +1,6 @@
-## Common
 .DS_Store
-Thumbs.db
-*.log
-*.tmp
 *.swp
 *.swo
-
-## Editor/IDE
-.vscode/
-.idea/
-
-## Secrets / local overrides
+*~
 .env
 .env.*
-!.env.example
-*.pem
-*.key
-credentials*.json
-requirements/agent-state/.locks/

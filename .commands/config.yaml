@@ -14,17 +14,17 @@
 #
 # SETUP: Replace all {PLACEHOLDER} values with your project-specific values.
 #   {APP_NAME}           — Human-readable app name (e.g. "My App")
-#   {APP_SLUG}           — Kebab-case slug used as requirement_set_id (e.g. "my-app")
-#   {APP_IDENTIFIER}     — Underscore identifier for manifest (e.g. "my_app_main")
-#   {SPECS_REPO_DIR}     — Name of this specs repo directory (e.g. "my-app-specs")
-#   {APP_REPO_DIR}       — Name of the application repo directory (e.g. "my_app-main")
+#   {APP_NAME}    — Kebab-case slug used as requirement_set_id
+#   {APP_IDENTIFIER}    — Underscore identifier for manifest
+#   {APP_NAME}-ai-blueprint — Name of this specs repo directory
+#   {APP_NAME}    — Name of the application repo directory
 #   {IMPL_ID}            — Implementation ID (e.g. "MYAPP_NODEJS_01")
 # ============================================================================
 
 # ─── Project identity ─────────────────────────────────────────
 # Canonical values. No other file should duplicate them.
 identity:
-  requirement_set_id: {APP_SLUG}
+  requirement_set_id: {APP_NAME}
   app_identifier: {APP_IDENTIFIER}
   app_name: "{APP_NAME}"
 
@@ -37,9 +37,9 @@ paths:
   ai_tooling: ai-development-tooling                          # shared tooling repo
   tooling_command: ai-development-tooling/ai-tooling.sh       # main CLI entry point
 
-  # Per-application paths (relative to workspace_root)
-  specs_root: {SPECS_REPO_DIR}                                # this specs repo
-  app_root: {APP_REPO_DIR}                                    # application repo
+  # Per-application paths (relative to blueprint root using .. notation)
+  specs_root: .                                                # this specs repo (self)
+  app_root: ../{APP_NAME}                               # application repo
 
   # Specs-internal paths (relative to specs_root)
   implementations_root: 02-implementation/01-implementations
@@ -63,13 +63,13 @@ requirements:
 # ai-tooling-hints.yaml → specs_layout.implementation_subdirs.
 # You do NOT need to repeat it here — only provide the app linkage.
 #
-# Per-implementation paths are relative to workspace_root.
+# Per-implementation paths are relative to blueprint root (using .. notation).
 implementations:
   {IMPL_ID}:
     implementation_id: {IMPL_ID}
-    application_root: {APP_REPO_DIR}                                          # relative to workspace_root
-    startup_script: {APP_REPO_DIR}/scripts/local-dev.sh                       # relative to workspace_root
-    manifest_path: {APP_REPO_DIR}/manifests/requirements-manifest.yaml        # relative to workspace_root
+    application_root: ../{APP_NAME}                                    # relative to blueprint root
+    startup_script: ../{APP_NAME}/scripts/local-dev.sh                 # relative to blueprint root
+    manifest_path: ../{APP_NAME}/manifests/requirements-manifest.yaml  # relative to blueprint root
 
     # Application structure paths (relative to application_root)
     # Uncomment and customize to match your project's directory layout.
@@ -88,8 +88,8 @@ implementations:
   # ── Add future implementations here ──────────────────────────
   # {IMPL_ID_2}:
   #   implementation_id: {IMPL_ID_2}
-  #   application_root: {APP_REPO_DIR}-python
-  #   manifest_path: {APP_REPO_DIR}-python/manifests/requirements-manifest.yaml
+  #   application_root: ../{APP_NAME}-python
+  #   manifest_path: ../{APP_NAME}-python/manifests/requirements-manifest.yaml
 
 # ─── AI context files (relative to specs_root) ────────────────
 ai_context:

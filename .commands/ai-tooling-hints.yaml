@@ -141,12 +141,12 @@ implementation_mapping:
     default_implementation_ids:
       - '*'
     mappings:
-      # Override: TS-angular only applies to the Node.js implementation
-      - requirement_id: TS-angular
+      # Override: TS-000010 only applies to the Node.js implementation
+      - requirement_id: TS-000010
         implementation_ids:
           - MYAPP_NODEJS_01
-      # Override: TS-django only applies to the Python implementation
-      - requirement_id: TS-django
+      # Override: TS-000011 only applies to the Python implementation
+      - requirement_id: TS-000011
         implementation_ids:
           - MYAPP_PYTHON_01
 
@@ -154,28 +154,56 @@ implementation_mapping:
     Technology selection entries (TS-*) are implementable requirements that flow
     through the full pipeline (promote → diff → plan → execute → manifest).
     By default, all TS entries apply to all implementations (default_implementation_ids: ["*"]).
-    When a technology is specific to one stack (e.g. TS-angular for Node.js,
-    TS-django for Python), add a mapping override so the diff tool only includes
+    When a technology is specific to one stack (e.g. TS-000010 for Node.js,
+    TS-000011 for Python), add a mapping override so the diff tool only includes
     it for the relevant implementation. The structured diff uses these mappings
     to filter which TS entries appear for each implementation_id.
 
 # ─── Requirement ID patterns ───────────────────────────────────
 requirement_ids:
-  functional: "FR-NNN (e.g. FR-001, FR-088)"
-  functional_versioned: "FR-NNN-vN (e.g. FR-020-v2, FR-088-v5)"
-  non_functional: "NFR-NNN (e.g. NFR-001)"
-  non_functional_code: "NFR-COD-NNN (e.g. NFR-COD-001)"
-  technology_selection: "TS-name (e.g. TS-playwright, TS-redis)"
-  acceptance_criteria: "AC-NNN or AC-NFR-XXX-NNN"
-  acceptance_tests: "AT-NNN"
-  data_and_api_contracts: "DAC-name"
-  decisions: "DEC-XXX-NNN"
-  change_log: "CHG-NNN"
+  # Convention: <TYPE>-<NNNNNN>  (6-digit zero-padded number)
+  # IDs are purely numeric after the type prefix. No category suffix.
+  # The type prefix identifies the requirement kind; the number is sequential.
+  # Numbers are never reused, even after deletion.
+  # 6 digits support up to 999 999 IDs per type.
+  functional: "FR-NNNNNN (e.g. FR-000001, FR-000002, FR-000003)"
+  functional_versioned: "FR-NNNNNN-vN (e.g. FR-000020-v2)"
+  non_functional: "NFR-NNNNNN (e.g. NFR-000001, NFR-000009)"
+  technology_selection: "TS-NNNNNN (e.g. TS-000001, TS-000002, TS-000007)"
+  acceptance_criteria: "AC-NNNNNN (e.g. AC-000001, AC-000035)"
+  acceptance_tests: "AT-NNNNNN (e.g. AT-000001, AT-000035)"
+  data_and_api_contracts: "DAC-NNNNNN (e.g. DAC-000001, DAC-000002)"
+  decisions: "DEC-NNNNNN"
+  change_log: "CHG-NNNNNN"
+
+# ─── Requirements versioning ──────────────────────────────────
+requirements_versioning:
+  source_of_truth: "01-pending-promotion/_control.yaml"
+  fields:
+    current_version: "The version of the currently promoted requirements."
+    next_version: "The version that will be assigned on the next promote."
+    iteration_id: "Iteration counter (integer)."
+  rule: >
+    Requirements versioning is managed exclusively in _control.yaml.
+    The promote command reads current_version and next_version from _control.yaml
+    and advances them on each promotion. The app manifest fields
+    requirements_version_target and requirements_version_implemented are
+    downstream consumers — they track which requirements version the app is
+    targeting or has implemented, but they NEVER influence or drive the
+    requirements version. Tooling never reads the app manifest to determine
+    what version to promote to.
+  app_manifest_fields:
+    requirements_version_target: >
+      Set by the app/engineer to indicate which requirements version the app
+      intends to implement. Updated independently of _control.yaml.
+    requirements_version_implemented: >
+      Set by tooling (apply command) or engineer after implementation is
+      complete. Reflects the requirements version the app has fully implemented.
 
 # ─── Manifest format ───────────────────────────────────────────
 manifest_entry_format:
   example: |
-    - requirement_id: NFR-COD-001
+    - requirement_id: NFR-000001
       pinned_version: 1.0.0
       test-status: untested
       implemented_at: "2026-03-09T14:39:59-07:00 America/Denver"
@@ -196,11 +224,11 @@ gotchas:
 
   - id: nfr-manifestable
     description: >
-      NFR-COD-* items are manifestable just like functional requirements. When an
-      NFR-COD appears in the structured diff as created, implement it by applying
+      NFR-* items are manifestable just like functional requirements. When an
+      NFR appears in the structured diff as created, implement it by applying
       it to all code you write or modify in this run, then add it to the app manifest.
       Once manifested, the NFR will not reappear in the diff. On subsequent runs
-      where no new NFR-COD items are in the diff, existing NFRs are already recorded
+      where no new NFR items are in the diff, existing NFRs are already recorded
       in the manifest — apply them only to new or changed code for efficiency; do
       not audit or refactor existing untouched code.
 
@@ -221,6 +249,14 @@ gotchas:
 
   - id: identity-in-config-only
     description: "requirement_set_id and app_identifier live ONLY in config.yaml → identity. Do not duplicate them in other files. _control.yaml holds only version management."
+
+  - id: version-separation
+    description: >
+      Requirements versioning (_control.yaml current_version/next_version) is
+      independent from app manifest versioning (requirements_version_target/
+      requirements_version_implemented). Never read the app manifest to
+      determine the next requirements version. The app manifest is a downstream
+      consumer that tracks which requirements version it targets or has implemented.
 
 # ─── Contract spec file versioning ────────────────────────────────
 contract_spec_versioning:
@@ -270,10 +306,10 @@ structured_diff_shape:
   updated_items_also_have:
     - original_requirement (with requirement_id, pinned_version, test-status, implemented_at)
   nfr_note: >
-    NFR-COD-* items appear in created/updated/removed like any other requirement.
-    They are manifestable. When an NFR-COD appears as created, apply it to all code
+    NFR-* items appear in created/updated/removed like any other requirement.
+    They are manifestable. When an NFR appears as created, apply it to all code
     you touch in this run and add it to the manifest after implementation. Once
-    manifested, it will not reappear in the diff. On runs with no new NFR-COD items,
+    manifested, it will not reappear in the diff. On runs with no new NFR items,
     apply existing NFRs only to new or changed code for efficiency.
 
 # ─── Plan shape (quick reference) ──────────────────────────────

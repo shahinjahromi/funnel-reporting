@@ -17,7 +17,7 @@ delta
 - Command: "$TOOL" delta -r "$REQ" -a "$APP" --implementation-id "$IMPL"
 - Review files:
   - 01-requirements/03-current/merged/merged_requirements.yaml
-  - {APP_REPO_DIR}/manifests/requirements-manifest.yaml
+  - ../{APP_NAME}/manifests/requirements-manifest.yaml
   - 02-implementation/01-implementations/$IMPL/01-delta-current/structured-diff.yaml
 
 update-merged
@@ -35,5 +35,5 @@ plan
 apply
 - Command: "$TOOL" apply -r "$REQ" -a "$APP" --implementation-id "$IMPL"
 - Review files:
-  - {APP_REPO_DIR}/manifests/requirements-manifest.yaml
+  - ../{APP_NAME}/manifests/requirements-manifest.yaml
   - 02-implementation/01-implementations/$IMPL/02-delta-history/*.yaml

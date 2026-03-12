@@ -184,7 +184,7 @@ STEP 4 — EXECUTE IMPLEMENTATION PLAN (AI chat)
     a requirement_id to the manifest without implementing its code would
     corrupt the pipeline — the diff would think it is done when it is not.
 
-  The app manifest ({APP_REPO_DIR}/manifests/requirements-manifest.yaml):
+  The app manifest (../{APP_NAME}/manifests/requirements-manifest.yaml):
     This file lives in the application repo and lists every requirement that
     has been implemented in code. It has a header with version tracking and
     a requirement_baseline list.

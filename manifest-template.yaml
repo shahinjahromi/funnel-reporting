@@ -1,9 +1,9 @@
 # Application requirements manifest template.
-# Copy this to {APP_REPO_DIR}/manifests/requirements-manifest.yaml
+# Copy this to ../{APP_NAME}/manifests/requirements-manifest.yaml
 # and replace placeholders with your project values.
 
 manifest_version: '1.0'
-requirement_set_id: "{APP_SLUG}"
+requirement_set_id: "{APP_NAME}"
 app_identifier: "{APP_IDENTIFIER}"
 implementation_id: "{IMPL_ID}"
 requirements_version_target: 1.0.0

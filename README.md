@@ -55,7 +55,7 @@ Implementation mappings (which implementations each requirement type applies to)
 All commands point to the shared tooling at:
 
 ```
-/media/psf/z-work-ai-enablement/projects/ai-development-tooling/ai-tooling.sh
+/media/psf/z-work-ai-enablement/projects/ai-development-tooling-andrewq/ai-tooling.sh
 ```
 
 This tooling is application-agnostic. The specs repo provides the application-specific context (requirements, config, codebase-context) while the tooling provides the pipeline logic.

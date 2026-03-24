@@ -1,5 +1,6 @@
 # Extract library interfaces
 
+DO NOTHING ABORT HERE
 ## Setup
 1. Read `../../.commands/config.yaml`.
 2. The user MUST specify the **implementation_id** (`{IMPL_ID}`). If missing, **stop and ask**.

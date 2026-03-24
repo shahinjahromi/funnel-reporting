@@ -9,8 +9,8 @@
 #   To resolve any path: workspace_root + "/" + relative_path
 #
 # KNOWN FIXED PATHS (same for every application):
-#   ai_tooling          = ai-development-tooling
-#   tooling_command      = ai-development-tooling/ai-tooling.sh
+#   ai_tooling          = ai-development-tooling-andrewq
+#   tooling_command      = ai-development-tooling-andrewq/ai-tooling.sh
 #
 # SETUP: Replace all {PLACEHOLDER} values with your project-specific values.
 #   {APP_NAME}           — Human-readable app name (e.g. "My App")
@@ -34,8 +34,8 @@ paths:
   workspace_root: /media/psf/z-work-ai-enablement/projects
 
   # Known fixed paths (same across all applications)
-  ai_tooling: ai-development-tooling                          # shared tooling repo
-  tooling_command: ai-development-tooling/ai-tooling.sh       # main CLI entry point
+  ai_tooling: ai-development-tooling-andrewq                  # shared tooling repo
+  tooling_command: ai-development-tooling-andrewq/ai-tooling.sh # main CLI entry point
 
   # Per-application paths (relative to blueprint root using .. notation)
   specs_root: .                                                # this specs repo (self)

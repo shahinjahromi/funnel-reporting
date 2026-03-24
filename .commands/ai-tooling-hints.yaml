@@ -347,7 +347,7 @@ agnostic_design:
     Implementation subfolders under paths.implementations_root/ contain only
     generated artifacts (outputs), not prompts.
   never_modify: >
-    NEVER modify tooling scripts (.commands/, ai-development-tooling/),
+    NEVER modify tooling scripts (.commands/, ai-development-tooling-andrewq/),
     prompt files (00-prompts/01-*.txt through 05-*.txt), or hint files
     (ai-tooling-hints.yaml, codebase-context.yaml structure) unless the user
     explicitly requests changes to the tooling or prompts themselves.

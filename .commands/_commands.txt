@@ -13,7 +13,7 @@ Read paths and variables from: `./config.yaml`
 # All paths derive from workspace_root (config.yaml → paths.workspace_root)
 export AI_DEV_WORKSPACE=/media/psf/z-work-ai-enablement/projects
 export AI_DEV_SPECS="$AI_DEV_WORKSPACE/{APP_NAME}-ai-blueprint"
-export AI_DEV_TOOLING_BASE="$AI_DEV_WORKSPACE/ai-development-tooling"
+export AI_DEV_TOOLING_BASE="$AI_DEV_WORKSPACE/ai-development-tooling-andrewq"
 export AI_DEV_REQ="$AI_DEV_SPECS/01-requirements"
 export AI_DEV_IMPL_ROOT="$AI_DEV_SPECS/02-implementation/01-implementations"
 export AI_DEV_PROMPTS="$AI_DEV_SPECS/02-implementation/00-prompts"
